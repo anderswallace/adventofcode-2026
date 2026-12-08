@@ -78,24 +78,18 @@ fn part_two(filename: &str) -> io::Result<()> {
         .map(|x| parse_button(x))
         .collect();
 
-    let mut sum = 0;
     let mut nums: HashSet<u64> = HashSet::new();
     nums.insert(0);
 
     let mut starting_values: Vec<_> = nums.iter().copied().collect();
 
-    let mut limit_reached = false;
-
-    while limit_reached == false {
-        (starting_values, limit_reached) =
-            press_all_buttons_no_limit(starting_values, &buttons, &mut nums);
+    while !starting_values.is_empty() {
+        starting_values = press_all_buttons_no_limit(starting_values, &buttons, &mut nums);
     }
 
-    for num in nums.iter() {
-        sum += num
-    }
+    let total: u64 = nums.iter().sum();
 
-    println!("Sum of all possible numbers: {}", sum);
+    println!("Sum of all possible numbers: {}", total);
 
     Ok(())
 }
@@ -105,16 +99,18 @@ fn press_all_buttons(
     buttons: &Vec<Button>,
     unique_nums: &mut HashSet<u64>,
 ) -> Vec<u64> {
+    let mut next_values = Vec::new();
+
     for val in start_val {
         for button in buttons {
             let candidate = button.press(val);
-            if !unique_nums.contains(&candidate) {
-                unique_nums.insert(candidate);
+            if unique_nums.insert(candidate) {
+                next_values.push(candidate);
             }
         }
     }
 
-    unique_nums.iter().copied().collect()
+    next_values
 }
 
 // return limit reached flag which signals that we should no longer look for unique values
@@ -122,8 +118,8 @@ fn press_all_buttons_no_limit(
     start_val: Vec<u64>,
     buttons: &Vec<Button>,
     unique_nums: &mut HashSet<u64>,
-) -> (Vec<u64>, bool) {
-    let mut limit_reached = true;
+) -> Vec<u64> {
+    let mut found_nums = Vec::new();
 
     for val in start_val {
         for button in buttons {
@@ -133,14 +129,13 @@ fn press_all_buttons_no_limit(
                 continue;
             }
 
-            if !unique_nums.contains(&candidate) {
-                unique_nums.insert(candidate);
-                limit_reached = false;
+            if unique_nums.insert(candidate) {
+                found_nums.push(candidate);
             }
         }
     }
 
-    (unique_nums.iter().copied().collect(), limit_reached)
+    found_nums
 }
 
 fn parse_button(input: &str) -> Button {
